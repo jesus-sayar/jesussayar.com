@@ -1,5 +1,5 @@
 # Compila la web y la publica en GitHub Pages.
-# Se lanza con cada push a main, a mano o desde el job diario de Garmin
+# Se lanza con cada push a main, a mano o desde el job semanal de Garmin
 # (los commits que hace una Action no lanzan otras Actions, así que ese job la llama directamente).
 name: Publicar la web
 

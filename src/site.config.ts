@@ -8,7 +8,7 @@
 /**
  * Año en que empezó en tecnología. Los "17 años" de la home y el "Diecisiete años" de /tecnologia
  * se calculan con él al compilar (año actual menos este; suma uno cada 1 de enero).
- * La web se vuelve a compilar cada madrugada con la carga de Garmin, así que nunca queda desfasado.
+ * La web se vuelve a compilar cada lunes con la carga de Garmin (y con cada push), así que como mucho tarda una semana en sumar uno.
  */
 export const INICIO_CARRERA = 2009;
 

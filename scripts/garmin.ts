@@ -2,7 +2,7 @@
 // src/data/training.json, agregado por día, con el formato de docs/deportista.md.
 //
 // Uso:
-//   npm run datos:garmin                      últimos 14 días (lo que hace el job diario)
+//   npm run datos:garmin                      últimos 14 días (lo que hace el job semanal)
 //   npm run datos:garmin -- --desde 2020-01-01   carga completa desde esa fecha
 //
 // Necesita la variable GARMIN_API_KEY (en local, en el archivo .env, que no se sube a git).

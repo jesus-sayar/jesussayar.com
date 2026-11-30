@@ -19,13 +19,13 @@ Una página de `jesussayar.com/deportista` con un calendario por año (del actua
   - `scripts/garmin.ts` (`npm run datos:garmin`, o `-- --desde 2020-01-01`). Sin dependencias. Si `training.json` tiene datos de prueba, hace la carga completa desde 2020; si ya son de Garmin, vuelve a bajar los últimos 14 días y conserva el resto. En local lee la clave de `.env` (`GARMIN_API_KEY=…`, ignorado en git).
   - Campos (del OpenAPI de la API personal, `SummarizedActivityDTO`): `startTimeLocal` ("2026-08-31 17:01:18"), `movingDuration`, `duration` y `elapsedDuration` (s), `distance` y `elevationGain` (m), `activityType.typeKey`. El token es un JWT en texto plano. La familia se saca de `typeKey` y de sus padres (`/activity-service/activity/activityTypes/simple`). En multideporte se cuentan las actividades hijas y no la madre. Se pide un día de margen por si el filtro de fechas va en GMT.
   - Probado contra un servidor falso: sin clave, clave caducada, carga completa, actualización diaria, multideporte y fecha mal escrita.
-  - `.github/workflows/garmin.yml`: cron diario a las 05:15 UTC y ejecución manual con el campo `desde`. Hace commit siempre y luego llama a `deploy.yml` (los commits de una Action no lanzan otras).
+  - `.github/workflows/garmin.yml`: cron semanal, los lunes a las 05:15 UTC (diario hasta el 30/11/2026) y ejecución manual con el campo `desde`. Hace commit siempre y luego llama a `deploy.yml` (los commits de una Action no lanzan otras).
   - `.github/workflows/deploy.yml`: compila y publica en Pages con cada push a `main`. `public/CNAME` con `jesussayar.com`.
 - **Pendiente:** crear la clave, la primera carga real (comprobar hasta qué fecha llega), subir a GitHub y la fase 5.
 
 ## Decisiones tomadas
 
-- **Fuente de datos:** la **API personal de Garmin Connect**, leída cada día por un job de GitHub Actions. Si la API no devuelve el histórico hasta 2020, la carga inicial se hace con la exportación completa de la cuenta de Garmin. Todas las actividades desde 2020 están en Garmin, así que es la única fuente.
+- **Fuente de datos:** la **API personal de Garmin Connect**, leída cada semana por un job de GitHub Actions. Si la API no devuelve el histórico hasta 2020, la carga inicial se hace con la exportación completa de la cuenta de Garmin. Todas las actividades desde 2020 están en Garmin, así que es la única fuente.
 - **Actividades:** se cuentan todos los tipos.
 - **Privacidad:** sin nombre de la actividad (puede delatar sitios), sin hora, sin ubicación ni GPS y sin ids de Garmin. Solo se publican totales por día y la familia de actividad. Solo se piden actividades, nunca datos de salud. El calendario deja ver los días sin entrenar, y se acepta: sin hora ni lugar no dice dónde está, y los datos llegan al día siguiente.
 - **Web:** Astro estático. El calendario es un componente de Astro con TypeScript, sin framework de UI.
@@ -78,7 +78,7 @@ Se agrupan en unas 6 familias en español: **Ciclismo, Carrera, Natación, Fuerz
 - **Estilo del popup:** el de las tarjetas de la v4: fondo papel, borde fino y Newsreader en la fecha.
 - **Teclado:** una sola parada de tabulador por año; dentro, flechas para moverse entre días, que abren el popup.
 - **Móvil:** scroll horizontal del calendario.
-- **Nota del pie:** "Datos sincronizados a diario.", sin mencionar Garmin (decisión del 27/11/2026). Se muestra también con los datos de prueba.
+- **Nota del pie:** "Datos sincronizados cada semana." (antes "a diario"; la carga pasó a semanal el 30/11/2026), sin mencionar Garmin (decisión del 27/11/2026). Se muestra también con los datos de prueba.
 
 ## Datos
 
@@ -95,22 +95,22 @@ El script escribe `src/data/training.json`, agregado por día. Los días sin act
 
 ## Sincronización con Garmin
 
-- **Script en TypeScript/Node**, dentro del mismo proyecto de Astro (un solo `package.json`), ejecutado por un workflow de GitHub Actions con un cron diario. La API son dos llamadas HTTP y no hace falta librería.
+- **Script en TypeScript/Node**, dentro del mismo proyecto de Astro (un solo `package.json`), ejecutado por un workflow de GitHub Actions con un cron semanal. La API son dos llamadas HTTP y no hace falta librería.
 - **Autenticación:**
   - La clave se crea a mano en [connect.garmin.com/app/settings/personalApiToken](https://connect.garmin.com/app/settings/personalApiToken), con caducidad de **1 año** (el máximo; no existe sin caducidad), y se guarda en el secret `GARMIN_API_KEY`.
   - En cada ejecución, el script la canjea por un token de 24 h: `POST https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token` con la cabecera `Authorization: ApiKey …`. No hay refresh token que rotar.
   - El script nunca imprime la clave ni el token en los logs.
 - **Renovación anual:** Garmin avisa por email una semana antes. Se crea una clave nueva y se actualiza el secret. Si caduca, el job falla, GitHub avisa por email y la web sigue mostrando los últimos datos.
-- **Cada día:** vuelve a descargar los últimos 14 días y los reemplaza en el JSON, para recoger ediciones y subidas tardías.
+- **Cada semana:** vuelve a descargar los últimos 14 días y los reemplaza en el JSON, para recoger ediciones y subidas tardías.
 - **Carga inicial desde 2020:** con una ejecución manual del workflow (`workflow_dispatch`), sin prisa, porque Garmin no publica sus límites de llamadas. Si la API no llega a 2020, se procesa la exportación completa de Garmin una sola vez.
-- **Commit diario a main:** el job hace commit siempre, al menos de `updated`. Así GitHub no pausa el cron, como hace con los repos públicos tras 60 días sin actividad. El commit vuelve a publicar la web en Pages.
+- **Commit semanal a main:** el job hace commit siempre, al menos de `updated`. Así GitHub no pausa el cron, como hace con los repos públicos tras 60 días sin actividad. El commit vuelve a publicar la web en Pages.
 
 ## Fases
 
 1. **Datos de prueba:** generador de un JSON falso para construir la web sin Garmin.
 2. **Web:** página `/deportista` con el calendario, el selector, la leyenda, el resaltado de la semana y el popup.
 3. **Script de Garmin:** token, descarga, agrupación por familia, agregación y carga inicial.
-4. **GitHub Action:** cron diario, secret, commit y despliegue en Pages.
+4. **GitHub Action:** cron semanal, secret, commit y despliegue en Pages.
 5. **Pulido:** móvil, accesibilidad, atribución a Garmin y activar el enlace en "Fuera de la oficina".
 
 ## Comprobaciones al implementar

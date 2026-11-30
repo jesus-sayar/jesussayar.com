@@ -1,11 +1,12 @@
-# Descarga cada día las actividades de Garmin, guarda src/data/training.json en main
+# Descarga cada semana las actividades de Garmin, guarda src/data/training.json en main
 # y vuelve a publicar la web. Detalle en docs/deportista.md.
 # Necesita el secret GARMIN_API_KEY (la clave de la API personal de Garmin, dura un año).
 name: Datos de Garmin
 
 on:
   schedule:
-    - cron: "15 5 * * *" # 05:15 UTC, de madrugada en España.
+    - cron: "15 5 * * 1" # Los lunes a las 05:15 UTC, de madrugada en España, para recoger el fin de semana.
+    # Semanal desde el 30/11/2026: no hace falta más exactitud y son ~52 commits al año en vez de 365.
   workflow_dispatch:
     inputs:
       desde:
