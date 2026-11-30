@@ -1,0 +1,53 @@
+# Descarga cada día las actividades de Garmin, guarda src/data/training.json en main
+# y vuelve a publicar la web. Detalle en docs/deportista.md.
+# Necesita el secret GARMIN_API_KEY (la clave de la API personal de Garmin, dura un año).
+name: Datos de Garmin
+
+on:
+  schedule:
+    - cron: "15 5 * * *" # 05:15 UTC, de madrugada en España.
+  workflow_dispatch:
+    inputs:
+      desde:
+        description: "Volver a descargar desde esta fecha (AAAA-MM-DD). Vacío: los últimos 14 días. Para la carga inicial: 2020-01-01."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: garmin
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Descargar actividades
+        env:
+          GARMIN_API_KEY: ${{ secrets.GARMIN_API_KEY }}
+          DESDE: ${{ inputs.desde }}
+        run: node scripts/garmin.ts ${DESDE:+--desde "$DESDE"}
+      # Se hace commit siempre (al menos cambia "updated"): así GitHub no pausa el cron
+      # tras 60 días sin actividad en el repositorio.
+      - name: Guardar los datos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/training.json
+          git commit -m "Datos de Garmin del $(date -u +%F)" || echo "Sin cambios"
+          git pull --rebase
+          git push
+
+  publicar:
+    needs: sync
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

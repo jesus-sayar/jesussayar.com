@@ -1,0 +1,15 @@
+privado/
+.DS_Store
+
+# Astro y dependencias
+node_modules/
+dist/
+.astro/
+
+# Entorno y claves
+.env
+.env.*
+
+CLAUDE.md
+.agents/
+skills-lock.json

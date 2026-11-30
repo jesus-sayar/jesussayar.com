@@ -1,0 +1,12 @@
+---
+// Pie común a todas las páginas (home, /deportista y /tecnologia). El texto sale de src/content/home/pie.md.
+import { cargarHome } from "../lib/home";
+
+const { pie } = await cargarHome();
+---
+
+<footer><span>{pie.texto}</span></footer>
+
+<style>
+  footer { padding-block: 32px 48px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+</style>

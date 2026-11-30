@@ -1,0 +1,398 @@
+---
+// /tecnologia: la pareja de /deportista. Se llega desde "tecnología" en el hero.
+// Se construye sección a sección con Jesús (28/11/2026). Maquetación de la v5: titular grande
+// con antetítulo, titular en serif con el final en cursiva terracota y contenido debajo.
+// Sin nombres de clientes ni de empresas, sin cifras destacadas y sin muros de logos.
+// El borrador anterior, con textos de prueba, está en privado/paginas/tecnologia.astro.
+import Base from "../layouts/Base.astro";
+import CabeceraInterior from "../components/CabeceraInterior.astro";
+import Pie from "../components/Pie.astro";
+import { PAGINAS } from "../site.config";
+import { añosEnLetra } from "../lib/años";
+import { Image } from "astro:assets";
+import rodillo from "../assets/sector-rodillo.png";
+import portatil from "../assets/cadenza-portatil.png";
+
+// Un párrafo por etapa, en primera persona. El sector y la tecnología de cada época
+// aparecen de pasada, sin repetir la misma fórmula en todas. Los seis textos van
+// igualados a unos 130 caracteres para que la línea alternada quede simétrica.
+const trayectoria = [
+  {
+    ano: "2009",
+    puesto: "Web Developer",
+    texto: "Empecé desarrollando aplicaciones web en PHP y en Java, con Spring e Hibernate, que eran el stack de referencia de la época.",
+  },
+  {
+    ano: "2011",
+    puesto: "Principal Web Developer",
+    texto: "Trabajé con Ruby on Rails en su mejor momento, en proyectos de retail y comunicación, mientras Node.js empezaba a ganar terreno.",
+  },
+  {
+    ano: "2015",
+    puesto: "Senior Software Engineer",
+    texto: "Asumí la responsabilidad técnica de plataformas para grandes marcas de venta de entradas, comercio electrónico, hoteles y pagos.",
+  },
+  {
+    ano: "2017",
+    puesto: "Senior Systems Engineer",
+    texto: "Me especialicé en cloud con AWS, GCP y Azure, en pleno auge de Kubernetes y los microservicios, y entré en las guardias de sistemas.",
+  },
+  {
+    ano: "2019",
+    puesto: "Senior Solutions Architect",
+    texto: "Diseñé arquitecturas de solución para banca, energía y real estate, cuando las plataformas de integración empezaban a pedir gobierno.",
+  },
+  {
+    ano: "2021 →",
+    puesto: "Senior IT Strategy",
+    texto: "Trabajo junto a negocio en proyectos de consultoría tecnológica: assessments, benchmarks de soluciones y definición de roadmaps.",
+  },
+];
+
+// Cómo trabajo: el diagrama de Venn de consultoría, en broma, garabateado a boli en una
+// servilleta de bar. Tres partes de una conversación (preguntar, escuchar y contestar) y, donde
+// se cruzan, "win-win-win". Cada pilar lleva dos frases serias (texto) y un guiño con humor (apunte), en el mismo párrafo.
+// Se probó a separarlo a lápiz y en cursiva: costaba leerlo y no quedaba bien. Arriba, a boli, "Metodología P.E.C.", y al margen una nota a lápiz: la
+// burla del sistema tiene que ser evidente.
+const pilares = [
+  {
+    verbo: "Preguntar",
+    texto: "Busco las preguntas que pueden cambiar una decisión y elijo bien cuándo hacerlas. Hay preguntas que, en la reunión equivocada, solo consiguen que la gente se cierre.",
+    apunte: "La primera que hago es qué se ha probado ya y por qué se dejó, que explica más que el documento de requisitos y se lee antes.",
+  },
+  {
+    verbo: "Escuchar",
+    texto: "Dejo espacio para que cada uno cuente las cosas a su manera. Lo importante suele salir tarde, en algo que se menciona de pasada o que nadie se atreve a decir en voz alta.",
+    apunte: "Por eso nunca me voy el primero de una reunión. Lo más útil llega cuando alguien dice “una cosa más” con la chaqueta ya puesta.",
+  },
+  {
+    verbo: "Contestar",
+    texto: "Respondo con lo que sé y digo lo que no sé. Si una opción tiene una parte mala, la cuento desde el principio, aunque no sea lo que se quería oír.",
+    apunte: "Hago lo posible por no contestar “depende”, y cuando no me queda otra, explico de qué.",
+  },
+];
+
+// Proyectos por dentro: el porqué de cada proyecto personal y, al pie, un dibujo.
+// Sector lleva la ilustración del rodillo (src/assets/sector-rodillo.png, hecha con IA en
+// el estilo del avatar, 29/11/2026) y Cadenza, la del portátil con la curva de potencia y el plato
+// (src/assets/cadenza-portatil.png, en el mismo estilo).
+const sectorActiva = PAGINAS.sector === "activo";
+
+
+
+// Círculos a boli para el Venn: el radio varía un poco, no cierra donde empieza y el trazo se
+// pasa de la vuelta, como cuando se dibuja un círculo sin levantar la mano.
+function circuloMano(cx: number, cy: number, r: number, fase: number, extra = 0.35, amp = 0.025, deriva = 0) {
+  const n = 90, pts: [number, number][] = [];
+  const vuelta = Math.PI * 2 + extra;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, t = fase + vuelta * u;
+    const rr = r * (1 + amp * Math.sin(2 * t + fase * 3) + amp * 0.6 * Math.sin(3 * t + fase) + deriva * u);
+    pts.push([cx + rr * Math.cos(t) * 1.03, cy + rr * Math.sin(t) * 0.97]);
+  }
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x, y] = pts[i], [x2, y2] = pts[i + 1];
+    d += ` Q${x.toFixed(1)},${y.toFixed(1)} ${((x + x2) / 2).toFixed(1)},${((y + y2) / 2).toFixed(1)}`;
+  }
+  return d;
+}
+// Borde dentado de la servilleta de bar, en zigzag fino como el de las de papel.
+function bordeDentado(x0: number, y0: number, w: number, h: number, paso = 4.5, amp = 1.4) {
+  const lados: [number, number, number, number][] = [[x0, y0, x0 + w, y0], [x0 + w, y0, x0 + w, y0 + h], [x0 + w, y0 + h, x0, y0 + h], [x0, y0 + h, x0, y0]];
+  let d = "";
+  for (const [ax, ay, bx, by] of lados) {
+    const largo = Math.hypot(bx - ax, by - ay), n = Math.round(largo / paso);
+    const nx = (by - ay) / largo, ny = -(bx - ax) / largo; // normal hacia fuera
+    for (let i = 0; i < n; i++) {
+      const t = i / n, k = i % 2 ? amp : 0;
+      const x = ax + (bx - ax) * t + nx * k, y = ay + (by - ay) * t + ny * k;
+      d += `${d ? " L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`;
+    }
+  }
+  return d + " Z";
+}
+// Los tres círculos de la servilleta, con la posición de su etiqueta (lx, ly).
+const servilleta = [
+  { cx: 172, cy: 194, r: 65, lx: 140, ly: 170, verbo: "Preguntar", fase: 0.9, deriva: 0.06 },
+  { cx: 228, cy: 192, r: 64, lx: 258, ly: 168, verbo: "Escuchar", fase: 3.4, deriva: -0.05 },
+  { cx: 201, cy: 239, r: 64, lx: 200, ly: 285, verbo: "Contestar", fase: 5.2, deriva: 0.05 },
+];
+
+---
+
+<Base title="Tecnología · Jesús Sayar" description="Me dedico a la tecnología desde 2009: trayectoria, cómo trabajo y con qué.">
+  <div class="wrap pagina">
+    <CabeceraInterior version="tecnologia" />
+
+    <main>
+      <h1>Tecnología</h1>
+      <p class="entradilla">Me dedico a esto desde 2009. Aquí cuento cómo trabajo y con qué, por si a alguien le sirve.</p>
+
+      <section>
+        <div class="kicker">Trayectoria</div>
+        <h2>Llegué a la estrategia desde <em>el código, los despliegues y las guardias.</em></h2>
+        <ol class="linea">
+          {
+            trayectoria.map((e) => (
+              <li class="etapa">
+                <span class="ano">{e.ano}</span>
+                <h3>{e.puesto}</h3>
+                <p>{e.texto}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section>
+        <div class="kicker">Cómo trabajo</div>
+        <h2>El diagrama de Venn <em>que no podía faltar.</em></h2>
+        <p class="seccion-intro">{añosEnLetra()} años en consultoría dejan secuelas. Prometo que es el único de la web.</p>
+        <div class="venn-bloque">
+          <figure class="venn" aria-hidden="true">
+            <svg viewBox="0 -70 400 440" role="presentation">
+              <defs>
+                <pattern id="relieve-servilleta" width="5" height="5" patternUnits="userSpaceOnUse">
+                  <circle cx="2.5" cy="2.5" r=".85" fill="#E4DED2" />
+                </pattern>
+                {/* Arrugas: relieve de ruido iluminado de lado, mezclado sobre el papel. */}
+                <filter id="arrugas" x="0" y="0" width="100%" height="100%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.011 0.016" numOctaves="4" seed="7" result="ruido" />
+                  <feDiffuseLighting in="ruido" surfaceScale="3.2" lighting-color="#fff" result="luz">
+                    <feDistantLight azimuth="235" elevation="52" />
+                  </feDiffuseLighting>
+                  <feComposite in="luz" in2="SourceAlpha" operator="in" />
+                </filter>
+                <clipPath id="forma-servilleta"><path d={bordeDentado(38, 22, 324, 326)} /></clipPath>
+              </defs>
+              <g transform="rotate(-3 200 185)">
+                {/* Servilleta de bar usada: borde dentado, relieve de puntos, doblada en cuatro,
+                    arrugada, con una esquina doblada y la marca de un vaso. */}
+                <path class="servilleta" d={bordeDentado(38, 22, 324, 326)} />
+                <g clip-path="url(#forma-servilleta)">
+                  <path class="servilleta-relieve" fill-rule="evenodd" d="M45,29 h310 v312 h-310 Z M60,44 h280 v282 h-280 Z" />
+                  <rect x="60" y="44" width="280" height="282" class="servilleta-filete" />
+                  <rect class="cuarto" x="200" y="22" width="162" height="163" style="opacity:.03" />
+                  <rect class="cuarto" x="38" y="185" width="162" height="163" style="opacity:.05" />
+                  <rect class="cuarto" x="200" y="185" width="162" height="163" style="opacity:.02" />
+                  <line class="pliegue-sombra" x1="200" y1="22" x2="200" y2="348" />
+                  <line class="pliegue-luz" x1="201.2" y1="22" x2="201.2" y2="348" />
+                  <line class="pliegue-sombra" x1="38" y1="185" x2="362" y2="185" />
+                  <line class="pliegue-luz" x1="38" y1="186.2" x2="362" y2="186.2" />
+                  {/* Emblema del bar, impreso en rojo. */}
+                  <g class="emblema">
+                    <text x="200" y="64" text-anchor="middle" class="emblema-nombre">BAR CASA MANOLO</text>
+                    <text x="200" y="77" text-anchor="middle" class="emblema-lema">Bocatas · Raciones · Desde 1974</text>
+                  </g>
+                  <text class="servilleta-gracias" x="200" y="322" text-anchor="middle">Gracias por su visita</text>
+                  {/* Marca de un vaso, medio fuera de la servilleta. */}
+                  <circle class="cerco" cx="336" cy="300" r="27" />
+                  <circle class="cerco fino" cx="337" cy="301" r="24" />
+                  <rect x="38" y="22" width="324" height="326" filter="url(#arrugas)" class="arrugas" />
+                </g>
+                {servilleta.map((c) => <path class="boli" d={circuloMano(c.cx, c.cy, c.r, c.fase, 0.45, 0.04, c.deriva)} />)}
+                {servilleta.map((c) => <path class="boli repaso-boli" d={circuloMano(c.cx + 0.8, c.cy - 0.5, c.r - 0.4, c.fase + 0.3, -4.6, 0.03, c.deriva * 0.3)} />)}
+                {servilleta.map((c) => <text class="boli-etiqueta" x={c.lx} y={c.ly} text-anchor="middle">{c.verbo}</text>)}
+                {/* La parodia: lo obvio convertido en "metodología propietaria" y el win-win triplicado. */}
+                <g transform="rotate(-2 200 104)">
+                  <text class="boli-titulo" x="200" y="106" text-anchor="middle">Metodología P.E.C.</text>
+                  <path class="boli" d="M142,112 q29,3 58,1 t58,0" />
+                </g>
+                <text class="boli-centro" x="200" y="212" text-anchor="middle">win-win-win</text>
+                {/* Esquina doblada abajo a la izquierda. */}
+                <path class="esquina-hueco" d="M36,310 L36,350 L76,350 Z" />
+                <path class="esquina-doblez" d="M38,312 L74,348 L74,312 Z" />
+              </g>
+              {/* Nota a lápiz al margen, como en la exploración "cuaderno": deja claro que es broma. */}
+              <g class="nota-lapiz">
+                <g transform="rotate(-4 318 -36)">
+                  <text x="306" y="-44" text-anchor="middle">mi gran aportación</text>
+                  <text x="306" y="-22" text-anchor="middle">a la consultoría</text>
+                  {/* Carita riéndose, a lápiz y con pocos trazos: cara de un trazo que se pasa un poco, ojos ^ ^ y boca abierta. */}
+                  <g class="carita" transform="translate(382 -29)">
+                    <path d="M4,-10.2 C-3.6,-12 -11,-6.4 -10.6,0.8 C-10.2,7.4 -4,11.4 2,10.8 C8,10.2 11.4,4.8 10.8,-1 C10.2,-6.6 5.6,-10.8 -0.6,-10.8" />
+                    <path d="M-5,-1.6 l1.8,-2.4 l1.8,2.4" />
+                    <path d="M1.6,-1.8 l1.8,-2.4 l1.8,2.4" />
+                    <path d="M-4.6,2 Q0,3 4.8,1.8 Q3.4,6.6 0,6.6 Q-3.4,6.4 -4.6,2" />
+                  </g>
+                </g>
+                <path d="M338,-8 C352,34 330,84 270,98" />
+                <path d="M281,89 L270,98 L284,102" />
+              </g>
+            </svg>
+          </figure>
+          <ol class="pilares">
+            {
+              pilares.map((p) => (
+                <li>
+                  <h3>{p.verbo}</h3>
+                  <p>{p.texto} {p.apunte}</p>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </section>
+
+      <section>
+        <div class="kicker">Proyectos personales</div>
+        <h2>Dos ideas que salieron <em>de entrenar.</em></h2>
+        <div class="proyectos">
+          <article class="proyecto">
+            <div class="proyecto-cab">
+              <h3>Sector</h3>
+              <span class="plataforma">Google TV</span>
+            </div>
+            <p>Los días que voy justo de tiempo o llueve, entreno en rodillo. En el Garmin veo la potencia y el pulso de cada serie, pero en las más duras mirar el cronómetro se hace eterno, así que pongo vídeos de YouTube para distraerme.</p>
+            <p>De ahí salió la idea de ver mis vatios en la tele, encima del vídeo. Con el tiempo ha ido sumando métricas y ya permite seguir un workout paso a paso viendo YouTube, Netflix, un partido de fútbol o una velada de UFC sin perder detalle.</p>
+            {sectorActiva && <a class="boton enlace" href="https://sector.jesussayar.com" target="_blank" rel="noopener">Descárgala ↗</a>}
+
+            <figure class="ilustracion dibujo">
+              <Image
+                src={rodillo}
+                alt="Dibujo de Jesús entrenando en el rodillo mientras ve un partido de fútbol en la tele, con sus vatios, su pulso, su cadencia y el workout encima de la imagen."
+                widths={[560, 800, 1120, 1600]}
+                sizes="(max-width: 820px) 100vw, 370px"
+              />
+            </figure>
+          </article>
+
+          <article class="proyecto">
+            <div class="proyecto-cab">
+              <h3>Cadenza</h3>
+            </div>
+            <p>Para mejorar, después de cada entrenamiento o marcha conviene analizar qué ha ido bien, qué hay que corregir y cuáles son tus puntos fuertes. Y de poco sirve si la nutrición no acompaña, ni durante el esfuerzo ni en el resto del día.</p>
+            <p>Cadenza usa IA para generar un informe de cada entrenamiento y lleva el control de la nutrición diaria, con una estrategia que ajusta las calorías al esfuerzo que toca cada día.</p>
+
+            <figure class="ilustracion dibujo">
+              <Image
+                src={portatil}
+                alt="Dibujo de Jesús en su escritorio mirando su curva de potencia en el portátil, con un plato de arroz, salmón y brócoli, un vaso de agua y el casco al lado."
+                widths={[560, 800, 1120, 1600]}
+                sizes="(max-width: 820px) 100vw, 370px"
+              />
+            </figure>
+          </article>
+        </div>
+      </section>
+    </main>
+    <Pie />
+  </div>
+</Base>
+
+<style>
+  .pagina { --max: 1080px; }
+  main { padding-block: 48px 96px; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 5vw, 60px); line-height: 1.06; letter-spacing: -.025em; text-wrap: balance; }
+  .entradilla {
+    font-family: var(--serif); font-style: italic; font-size: clamp(19px, 2vw, 23px);
+    line-height: 1.45; color: var(--ink-2); max-width: 52ch; margin: 16px 0 72px;
+  }
+
+  /* Secciones como las de la home (v5) */
+  section { padding-block: 72px; border-top: 1px solid var(--line); }
+  .kicker { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+  h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.08; letter-spacing: -.02em; max-width: 22ch; text-wrap: balance; }
+  h2 em { font-style: italic; color: var(--accent); }
+
+  /* Trayectoria: línea temporal horizontal con las etapas alternadas arriba y abajo, para que
+     cada texto tenga el doble de ancho. Siete columnas: cada etapa empieza en la suya y ocupa
+     dos. La línea es el ::before del propio grid (fila central) y pasa del gris al terracota;
+     el punto de la última etapa va relleno. Cada etapa tiene un mástil vertical (::after) que
+     une su punto con el texto. */
+  .linea {
+    list-style: none; margin: 56px 0 0; padding: 0;
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto 2px auto;
+  }
+  .linea::before { content: ""; grid-row: 2; grid-column: 1 / -1; background: linear-gradient(90deg, var(--line), var(--accent)); }
+  .etapa { position: relative; grid-column: span 2; padding: 0 28px 0 22px; }
+  .etapa:nth-child(odd) { grid-row: 1; align-self: end; padding-bottom: 26px; margin-bottom: 8px; }
+  .etapa:nth-child(even) { grid-row: 3; padding-top: 26px; margin-top: 8px; }
+  .etapa:nth-child(1) { grid-column: 1 / span 2; }
+  .etapa:nth-child(2) { grid-column: 2 / span 2; }
+  .etapa:nth-child(3) { grid-column: 3 / span 2; }
+  .etapa:nth-child(4) { grid-column: 4 / span 2; }
+  .etapa:nth-child(5) { grid-column: 5 / span 2; }
+  .etapa:nth-child(6) { grid-column: 6 / span 2; }
+  .etapa::before { content: ""; position: absolute; left: 0; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); }
+  .etapa:nth-child(odd)::before { bottom: -17px; }
+  .etapa:nth-child(even)::before { top: -17px; }
+  .etapa:last-child::before { background: var(--accent); border-color: var(--accent); }
+  /* El mástil: une cada punto con su texto, que cuelga a su derecha como una banderola. */
+  .etapa::after { content: ""; position: absolute; left: 7px; width: 2px; background: var(--line); }
+  .etapa:nth-child(odd)::after { top: 4px; bottom: -1px; }
+  .etapa:nth-child(even)::after { top: -1px; bottom: 4px; }
+  .etapa:last-child::after { background: var(--accent); }
+  .ano { font-size: 13px; font-weight: 600; letter-spacing: .06em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .etapa h3 { font-family: var(--serif); font-weight: 400; font-size: 20px; line-height: 1.25; margin-top: 6px; }
+  .etapa p { color: var(--ink-2); font-size: 15px; line-height: 1.5; margin-top: 6px; text-wrap: pretty; }
+
+  /* Cómo trabajo: la servilleta con el Venn a la izquierda y los tres pilares a la derecha. */
+  .venn-bloque { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center; }
+  .venn { margin: 0; }
+  .venn svg { display: block; width: 100%; max-width: 440px; height: auto; overflow: visible; }
+  .contorno { fill: none; stroke: var(--ink-2); stroke-width: 1.25; }
+  .centro { fill: var(--accent-soft); }
+  .venn-etiqueta { font-family: var(--serif); font-size: 21px; fill: var(--ink); }
+  .venn-centro { font-family: var(--serif); font-style: italic; font-size: 15px; fill: var(--accent); }
+  .seccion-intro { margin-top: 18px; font-size: 17px; color: var(--ink-2); max-width: 56ch; }
+
+  /* La servilleta del bar: papel, relieve, pliegues, arrugas, emblema y boli. */
+  .servilleta { fill: #FFFEFA; filter: drop-shadow(0 4px 10px rgba(40, 30, 20, .12)); }
+  .servilleta-relieve { fill: url(#relieve-servilleta); }
+  .servilleta-filete { fill: none; stroke: #E4DED2; stroke-width: 1; }
+  .cuarto { fill: #6B5A40; }
+  .pliegue-sombra { stroke: rgba(90, 70, 40, .14); stroke-width: 1; }
+  .pliegue-luz { stroke: #FFFFFF; stroke-width: 1.2; }
+  .arrugas { mix-blend-mode: multiply; opacity: .32; }
+  .emblema-nombre { font-family: var(--serif); font-size: 15px; font-weight: 600; letter-spacing: .1em; fill: #C2564A; opacity: .85; }
+  .emblema-lema { font-family: var(--serif); font-style: italic; font-size: 9.5px; fill: #C2564A; opacity: .8; }
+  .servilleta-gracias { font-family: var(--serif); font-style: italic; font-size: 11px; letter-spacing: .04em; fill: #C2564A; opacity: .75; }
+  .cerco { fill: none; stroke: #B89A70; stroke-width: 2.2; opacity: .22; stroke-dasharray: 70 6 40 10 90 4; }
+  .cerco.fino { stroke-width: 1; opacity: .15; stroke-dasharray: none; }
+  .esquina-hueco { fill: var(--paper); }
+  .esquina-doblez { fill: #F1ECE2; filter: drop-shadow(-1px 2px 2px rgba(40, 30, 20, .15)); }
+  .boli { fill: none; stroke: #2E4A9E; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+  .repaso-boli { stroke-width: 1.1; opacity: .5; }
+  .boli-etiqueta { font-family: var(--font-caveat), cursive; font-size: 14.5px; font-weight: 500; fill: #2E4A9E; }
+  .nota-lapiz text { font-family: var(--font-caveat), cursive; font-size: 21px; fill: var(--ink-2); }
+  .nota-lapiz path { fill: none; stroke: var(--ink-2); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .boli-titulo { font-family: var(--font-caveat), cursive; font-size: 22px; font-weight: 500; fill: #2E4A9E; }
+  .boli-centro { font-family: var(--font-caveat), cursive; font-size: 15px; font-weight: 500; fill: #2E4A9E; }
+
+  .pilares { list-style: none; margin: 0; padding: 0; display: grid; gap: 32px; }
+  .pilares h3 { display: flex; align-items: center; gap: 12px; font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 2.4vw, 28px); line-height: 1.15; }
+  .pilares p { color: var(--ink-2); font-size: 17px; line-height: 1.6; margin-top: 8px; max-width: 52ch; text-wrap: pretty; }
+
+  /* Proyectos personales: texto primero y, al pie de cada columna, su ilustración sin fondo.
+     El margin-top: auto alinea las dos ilustraciones a la misma altura aunque los textos difieran. */
+  .proyectos { margin-top: 56px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 64px; }
+  .proyecto { display: flex; flex-direction: column; }
+  .ilustracion { margin: auto 0 0; padding-top: 36px; }
+  /* Ilustración dibujada (PNG sin fondo): al 70 % de la columna y algo menos saturada, para que
+     acompañe al texto del proyecto sin pesar más que él. */
+  .dibujo :global(img) { display: block; width: 100%; max-width: 370px; height: auto; filter: saturate(.85); }
+
+  .proyecto-cab { display: flex; align-items: baseline; gap: 12px; }
+  .proyecto h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.6vw, 32px); line-height: 1.1; }
+  .plataforma { font-size: 13px; color: var(--ink-3); }
+  .proyecto p { color: var(--ink-2); font-size: 17px; line-height: 1.6; margin-top: 14px; text-wrap: pretty; }
+  .enlace { margin-top: 18px; align-self: flex-start; }
+
+  @media (max-width: 820px) {
+    section { padding-block: 56px; }
+    /* En móvil, la línea pasa a vertical, a la izquierda, y todas las etapas van seguidas. */
+    .linea { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 28px; position: relative; }
+    .linea::before { position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(180deg, var(--line), var(--accent)); }
+    .etapa, .etapa:nth-child(n) { grid-column: 1; grid-row: auto; align-self: auto; padding: 0 0 0 36px; }
+    .etapa:nth-child(n)::before { top: 1px; bottom: auto; }
+    .etapa::after { display: none; }
+    .etapa:nth-child(n) { margin: 0; }
+    .venn-bloque { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 32px; }
+    .venn svg { max-width: 340px; margin-inline: auto; }
+    .proyectos { grid-template-columns: minmax(0, 1fr); gap: 56px; margin-top: 40px; }
+    .ilustracion { padding-top: 28px; }
+    .dibujo :global(img) { max-width: none; }
+  }
+</style>

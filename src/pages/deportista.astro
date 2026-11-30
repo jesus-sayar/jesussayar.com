@@ -1,0 +1,85 @@
+---
+// /deportista (30/11/2026): dos secciones con el formato de la home, primero lo que se ve y luego lo que hay detrás.
+// Competición: un párrafo corto sobre las marchas (sin lista ni años,
+// que sonaba a autobombo) y, al lado, la única foto real de la web: Jesús pequeño en el paisaje, en una
+// marcha, con la saturación al 80 %, algo menos de contraste y un tono más cálido para que no llame la atención.
+// Entrenamiento, después: el mapa de calor, con el titular "Lo que no sale en la foto", que necesita ir detrás de la foto.
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import CabeceraInterior from "../components/CabeceraInterior.astro";
+import Heatmap from "../components/Heatmap.astro";
+import Pie from "../components/Pie.astro";
+import foto from "../assets/deportista-marcha.jpg";
+---
+
+<Base title="Deportista · Jesús Sayar" description="Mis entrenamientos desde 2020, día a día, y las marchas en las que me pongo el dorsal.">
+  <div class="wrap pagina">
+    <CabeceraInterior version="deporte" />
+
+    <main>
+      <h1>Deportista</h1>
+      <p class="entradilla">La constancia en perspectiva. Un registro visual de mi actividad deportiva a lo largo de los años.</p>
+
+      <section class="competicion">
+        <div class="competicion-texto">
+          <div class="kicker">Competición</div>
+          <h2>Donde me pongo <em>el dorsal.</em></h2>
+          <p class="seccion-intro">Cada temporada elijo unas cuantas marchas y voy a por ellas. Algunas se repiten, como Lagos de Covadonga o la Quebrantahuesos, porque siempre queda alguna cuenta pendiente.</p>
+        </div>
+        <figure class="foto">
+          <Image
+            src={foto}
+            alt="Jesús subiendo un puerto de montaña en bici, junto a un quitamiedos de piedra, con la sierra al fondo."
+            widths={[480, 720, 1000, 1400]}
+            sizes="(max-width: 820px) calc(100vw - 48px), 500px"
+          />
+        </figure>
+      </section>
+
+      <section>
+        <div class="kicker">Entrenamiento</div>
+        <h2>Lo que no sale <em>en la foto.</em></h2>
+        <div class="mapa"><Heatmap /></div>
+        <p class="nota">Datos sincronizados a diario.</p>
+      </section>
+    </main>
+    <Pie />
+  </div>
+</Base>
+
+<style>
+  .pagina { --max: 1080px; } /* El mismo ancho que la home y /tecnologia, para que el avatar no se mueva al navegar. */
+  main { padding-block: 48px 96px; }
+  h1 {
+    font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 5vw, 60px);
+    line-height: 1.06; letter-spacing: -.025em; text-wrap: balance;
+  }
+  .entradilla {
+    font-family: var(--serif); font-style: italic; font-size: clamp(19px, 2vw, 23px);
+    line-height: 1.45; color: var(--ink-2); max-width: 52ch; margin: 16px 0 72px;
+  }
+
+  /* Secciones como las de la home y /tecnologia: antetítulo y titular con el final en cursiva terracota. */
+  section { padding-block: 72px; border-top: 1px solid var(--line); }
+  section:last-child { padding-bottom: 0; }
+  .kicker { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 16px; }
+  h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.08; letter-spacing: -.02em; max-width: 22ch; text-wrap: balance; }
+  h2 em { font-style: italic; color: var(--accent); }
+  .seccion-intro { margin-top: 18px; font-size: 17px; color: var(--ink-2); max-width: 46ch; text-wrap: pretty; }
+
+  .mapa { margin-top: 40px; }
+  .nota { margin-top: 48px; font-size: 13px; color: var(--ink-3); }
+
+  /* Competición: el texto a la izquierda y la foto a la derecha, centrados en vertical. */
+  .competicion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 64px; align-items: center; }
+  .foto { margin: 0; }
+  .foto :global(img) {
+    display: block; width: 100%; height: auto; aspect-ratio: 4 / 3;
+    object-fit: cover; object-position: 60% 100%; border-radius: 4px;
+  }
+
+  @media (max-width: 820px) {
+    section { padding-block: 56px; }
+    .competicion { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  }
+</style>

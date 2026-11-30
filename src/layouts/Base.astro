@@ -1,0 +1,42 @@
+---
+import { Font } from "astro:assets";
+import "../styles/base.css";
+import { TIPOGRAFIA_TEXTO } from "../site.config";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** true para que la página no se indexe. */
+  noindex?: boolean;
+}
+
+const {
+  title = "Jesús Sayar",
+  description = "Jesús Sayar. Estrategia tecnológica y producto digital.",
+  noindex = false,
+} = Astro.props;
+
+const sans = TIPOGRAFIA_TEXTO;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={canonical} />}
+    <Font cssVariable="--font-newsreader" preload />
+    <Font cssVariable={sans} preload />
+    <Font cssVariable="--font-caveat" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <style is:inline set:html={`:root{--sans:var(${sans}),"Helvetica Neue",Arial,system-ui,sans-serif}`}></style>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

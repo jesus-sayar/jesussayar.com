@@ -1,0 +1,19 @@
+{
+  "name": "jesussayar-com",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "datos:prueba": "node scripts/fake-training.ts",
+    "datos:garmin": "node --env-file-if-exists=.env scripts/garmin.ts"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.6",
+    "astro": "^7.4.13",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,81 @@
+/* Colores y medidas comunes a todas las páginas.
+   La web va siempre en modo claro: data-theme="light" en <html> (Base.astro).
+   El modo oscuro se conserva; para seguir al sistema, basta con quitar ese atributo. */
+:root {
+  --paper: #F6F5F1;
+  --paper-2: #EDEBE5;
+  --card: #FBFAF8;
+  --ink: #191B1F;
+  --ink-2: #4B4F56;
+  --ink-3: #6B6E74; /* 4,7:1 sobre --paper (antes #83878D, 3,3:1, no llegaba al mínimo de texto pequeño). */
+  --line: #DDDAD2;
+  --accent: #A8432B;
+  --accent-soft: #EFDDD3;
+  /* Colores de las métricas de /deportista (OKLCH L 0,515, solo cambia el tono). */
+  --m-horas: #A8432B;
+  --m-km: #377748;
+  --m-desnivel: #8C5C1A;
+  --serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #131416; --paper-2: #1B1D20; --card: #1B1D20;
+    --ink: #ECEAE4; --ink-2: #B3B1AB; --ink-3: #7F7E7A;
+    --line: #2B2D31; --accent: #DE7A5D; --accent-soft: #3A2620; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #131416; --paper-2: #1B1D20; --card: #1B1D20;
+  --ink: #ECEAE4; --ink-2: #B3B1AB; --ink-3: #7F7E7A;
+  --line: #2B2D31; --accent: #DE7A5D; --accent-soft: #3A2620; color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  margin: 0;
+}
+h1, h2, h3, h4, p, ul { margin: 0; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.wrap {
+  max-width: var(--max, 1120px);
+  margin: 0 auto;
+  padding-left: max(24px, env(safe-area-inset-left, 0px));
+  padding-right: max(24px, env(safe-area-inset-right, 0px));
+}
+.inline-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .18em;
+}
+.inline-link:hover { text-decoration-thickness: 2px; }
+/* Botón redondeado de contorno: el estilo de todos los enlaces de acción de la web
+   (el de las exploraciones cuaderno y cercana, en su versión sobria). Los enlaces dentro de una
+   frase siguen siendo .inline-link. Flecha → para páginas propias y ↗ para lo externo. */
+.boton {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 18px; border: 1px solid var(--ink); border-radius: 999px;
+  font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--ink); text-decoration: none;
+  transition: color .2s, border-color .2s;
+}
+.boton:hover, .boton:focus-visible { color: var(--accent); border-color: var(--accent); }
+.boton .flecha { transition: transform .2s; }
+.boton:hover .flecha { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .boton, .boton .flecha { transition: none; } }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

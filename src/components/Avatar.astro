@@ -1,0 +1,66 @@
+---
+interface Props {
+  /** Adónde lleva el avatar: "#inicio" en la home, "/" en las interiores. */
+  href: string;
+  /** Cambia de ilustración con "deportista" y "tecnología" del hero. */
+  interactivo?: boolean;
+  /** Ilustración fija: "base" (por defecto), "deporte" o "tecnologia". */
+  version?: "base" | "deporte" | "tecnologia";
+}
+const { href, interactivo = false, version = "base" } = Astro.props;
+const VERSIONES = {
+  base: { src: "/avatar-v2.png", alt: "Retrato ilustrado de Jesús" },
+  deporte: { src: "/avatar-deporte.png", alt: "Retrato ilustrado de Jesús con casco y gafas de ciclismo" },
+  tecnologia: { src: "/avatar-tecnologia.png", alt: "Retrato ilustrado de Jesús con una ceja levantada" },
+};
+const { src, alt } = VERSIONES[version];
+---
+
+<a class="logo" href={href} aria-label={href === "/" ? "Volver al inicio" : "Inicio"}>
+  <img
+    class="avatar"
+    src={src}
+    width="88"
+    height="88"
+    alt={alt}
+    data-interactivo={interactivo ? "" : undefined}
+  />
+</a>
+
+<style>
+  .logo { display: block; line-height: 0; border-radius: 4px; }
+  .avatar { display: block; width: 88px; height: 88px; }
+</style>
+
+<script>
+  // El avatar cambia con las palabras del hero: "deportista" y "tecnología".
+  // Si una ilustración no carga, no hace nada.
+  const av = document.querySelector<HTMLImageElement>(".avatar[data-interactivo]");
+  if (av) {
+    const base = av.getAttribute("src")!;
+    const archivos: Record<string, string> = {
+      deporte: "/avatar-deporte.png",
+      tecnologia: "/avatar-tecnologia.png",
+    };
+    const listas: Record<string, string> = {};
+    for (const [clave, url] of Object.entries(archivos)) {
+      const img = new Image();
+      img.onload = () => (listas[clave] = url);
+      img.src = url;
+    }
+    const mostrar = (url: string) => {
+      if (av.getAttribute("src") !== url) av.setAttribute("src", url);
+    };
+    document.querySelectorAll<HTMLElement>("[data-avatar]").forEach((a) => {
+      const on = () => {
+        const url = listas[a.dataset.avatar ?? ""];
+        if (url) mostrar(url);
+      };
+      const off = () => mostrar(base);
+      a.addEventListener("mouseenter", on);
+      a.addEventListener("focus", on);
+      a.addEventListener("mouseleave", off);
+      a.addEventListener("blur", off);
+    });
+  }
+</script>

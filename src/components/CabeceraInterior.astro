@@ -1,0 +1,31 @@
+---
+// Cabecera de las páginas interiores (/deportista, /tecnologia): el avatar a la
+// izquierda y, a la derecha, el mismo menú de la home, que lleva a sus secciones.
+import Avatar from "./Avatar.astro";
+import { cargarHome } from "../lib/home";
+
+interface Props {
+  version?: "base" | "deporte" | "tecnologia";
+}
+const { version = "base" } = Astro.props;
+const { menu } = await cargarHome();
+---
+
+<header class="top">
+  <Avatar href="/" version={version} />
+  <nav aria-label="Secciones">
+    {menu.map((m) => <a href={`/#${m.ancla}`}>{m.texto}</a>)}
+  </nav>
+</header>
+
+<style>
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-block: 24px; }
+  nav { display: flex; gap: 28px; flex-wrap: wrap; font-size: 15px; }
+  nav a { text-decoration: none; color: var(--ink-2); }
+  nav a:hover { color: var(--ink); }
+  /* En móvil el menú no cabe en una línea: solo queda "Contacto", junto al avatar. */
+  @media (max-width: 600px) {
+    .top { flex-wrap: nowrap; }
+    nav a:not(:last-child) { display: none; }
+  }
+</style>

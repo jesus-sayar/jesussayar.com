@@ -1,0 +1,300 @@
+---
+// Calendario de entrenamientos: un bloque por año, semanas en columnas y días en filas.
+// Los colores salen del CSS según la métrica activa; el JavaScript solo cambia de métrica,
+// mueve el foco con el teclado y abre el popup.
+import { METRICAS, anos, hoy, semanasDe } from "../lib/heatmap";
+
+const fechaHoy = hoy();
+const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const bloques = anos(fechaHoy).map((ano) => ({ ano, semanas: semanasDe(ano, fechaHoy) }));
+// Solo se ven los dos últimos años; el resto se despliega con "Ver desde …" (30/11/2026), para que el
+// mapa no ocupe varias pantallas y se vea que debajo está Competición.
+// Sin JavaScript se ven todos.
+const VISIBLES = 2;
+const primero = bloques.at(-1)?.ano;
+---
+
+<div class="heat" data-metrica="horas">
+  <div class="controles">
+    <div class="selector" role="group" aria-label="Métrica">
+      {
+        METRICAS.map((m, i) => (
+          <button type="button" data-metrica={m.id} aria-pressed={i === 0 ? "true" : "false"}>
+            {m.nombre}
+          </button>
+        ))
+      }
+    </div>
+    <div class="leyenda" aria-hidden="true">
+      <span>Menos</span>
+      {[0, 1, 2, 3, 4].map((n) => <span class="d" data-h={n} data-k={n} data-e={n} />)}
+      <span>Más</span>
+    </div>
+  </div>
+
+  <div class="anos">
+    {
+      bloques.map(({ ano, semanas }, i) => (
+        <div class:list={["scroll", { anterior: i >= VISIBLES }]}>
+          <div
+            class="ano"
+            tabindex="0"
+            role="group"
+            aria-label={`${ano}. Usa las flechas para recorrer los días.`}
+          >
+            <div class="semana etiquetas" aria-hidden="true">
+              <span class="mes ano-label">{ano}</span>
+              {DIAS.map((d) => <span class="dia-label">{d}</span>)}
+            </div>
+            {semanas.map((s) => (
+              <div class="semana">
+                <span class="mes" aria-hidden="true">
+                  {s.mes !== undefined && MESES[s.mes]}
+                </span>
+                {s.celdas.map((c) =>
+                  c.tipo === "vacia" ? (
+                    <span class="d vacia" />
+                  ) : c.tipo === "futuro" ? (
+                    <span class="d futuro" />
+                  ) : (
+                    <span
+                      class="d"
+                      data-d={c.fecha}
+                      data-h={c.escalones.h}
+                      data-k={c.escalones.k}
+                      data-e={c.escalones.e}
+                      data-v={c.valores || undefined}
+                    />
+                  ),
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+
+  {
+    bloques.length > VISIBLES && (
+      <button type="button" class="boton mas-anos" aria-expanded="false" hidden>
+        <span class="cerrado">Ver desde {primero} <span class="flecha">↓</span></span>
+        <span class="abierto">Ver solo los últimos años <span class="flecha">↑</span></span>
+      </button>
+    )
+  }
+
+  <div class="popup" aria-hidden="true" hidden>
+    <p class="popup-fecha"></p>
+    <p class="popup-tipo"></p>
+    <dl class="popup-metricas">
+      <div class="m-horas"><dt>Horas</dt><dd></dd></div>
+      <div class="m-km"><dt>Km</dt><dd></dd></div>
+      <div class="m-desnivel"><dt>Desnivel</dt><dd></dd></div>
+    </dl>
+  </div>
+  <p class="sr-only" aria-live="polite"></p>
+</div>
+
+<style>
+  /* El bloque mide lo que el calendario, para que la leyenda acabe justo donde acaban los días. */
+  .heat { --celda: 15px; --hueco: 3px; position: relative; width: fit-content; max-width: 100%; }
+
+  /* Selector y leyenda */
+  .controles { display: flex; justify-content: space-between; align-items: center; gap: 16px 32px; flex-wrap: wrap; margin-bottom: 40px; }
+  .selector { display: flex; gap: 28px; }
+  .selector button {
+    font: inherit; font-size: 15px; font-weight: 500; color: var(--ink-3);
+    background: none; border: 0; padding: 4px 0; cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .selector button:hover { color: var(--ink); }
+  .selector button[aria-pressed="true"] { color: var(--ink); }
+  .selector button[data-metrica="horas"][aria-pressed="true"] { border-color: var(--m-horas); }
+  .selector button[data-metrica="km"][aria-pressed="true"] { border-color: var(--m-km); }
+  .selector button[data-metrica="desnivel"][aria-pressed="true"] { border-color: var(--m-desnivel); }
+  .leyenda { display: flex; align-items: center; gap: var(--hueco); font-size: 13px; color: var(--ink-3); }
+  .leyenda span:first-child { margin-right: 6px; }
+  .leyenda span:last-child { margin-left: 6px; }
+
+  /* Calendario */
+  .anos { display: grid; gap: 40px; }
+  /* Años anteriores, plegados hasta pulsar "Ver desde …" (solo con JavaScript: lo activa .recortado). */
+  .heat.recortado:not(.desplegado) .scroll.anterior { display: none; }
+  .mas-anos { margin-top: 32px; cursor: pointer; background: none; font-family: inherit; }
+  .mas-anos[hidden] { display: none; } /* .boton pone display: inline-flex, que taparía el hidden. */
+  .mas-anos .abierto, .heat.desplegado .mas-anos .cerrado { display: none; }
+  .heat.desplegado .mas-anos .abierto { display: inline; }
+  /* El margen para el contorno del foco va en el contenedor del scroll y no en .ano:
+     con el margen negativo en .ano, el año se salía unos píxeles y aparecía una barra de scroll
+     aunque el calendario cupiera. Solo hay scroll horizontal cuando no cabe (móvil). */
+  .scroll { overflow-x: auto; overflow-y: hidden; padding: 6px; margin: -6px; }
+  .ano { display: flex; gap: var(--hueco); width: max-content; border-radius: 6px; }
+  .ano:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .semana { display: grid; grid-template-rows: 18px repeat(7, var(--celda)); gap: var(--hueco); border-radius: 3px; }
+  .semana.activa .d:not(.vacia) { box-shadow: 0 0 0 1px var(--ink-3); }
+  .mes { font-size: 13px; line-height: 1; color: var(--ink-3); white-space: nowrap; width: var(--celda); overflow: visible; }
+  .etiquetas { margin-right: 4px; }
+  /* El año va en la esquina vacía encima de "Lun": se ve sin añadir altura ni cortar el flujo. */
+  .mes.ano-label { color: var(--ink); font-weight: 600; width: auto; }
+  .dia-label { font-size: 11px; line-height: var(--celda); color: var(--ink-3); width: 28px; }
+
+  /* Días: el color mezcla el de la métrica con el papel según el escalón */
+  .d {
+    display: block; width: var(--celda); height: var(--celda); border-radius: 2px;
+    background: color-mix(in oklab, var(--m) var(--n, 0%), var(--paper-2));
+  }
+  .d.vacia { background: none; }
+  .d.futuro { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+  .d.activo { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .heat[data-metrica="horas"] { --m: var(--m-horas); }
+  .heat[data-metrica="km"] { --m: var(--m-km); }
+  .heat[data-metrica="desnivel"] { --m: var(--m-desnivel); }
+  .heat[data-metrica="horas"] .d[data-h="1"], .heat[data-metrica="km"] .d[data-k="1"], .heat[data-metrica="desnivel"] .d[data-e="1"] { --n: 28%; }
+  .heat[data-metrica="horas"] .d[data-h="2"], .heat[data-metrica="km"] .d[data-k="2"], .heat[data-metrica="desnivel"] .d[data-e="2"] { --n: 52%; }
+  .heat[data-metrica="horas"] .d[data-h="3"], .heat[data-metrica="km"] .d[data-k="3"], .heat[data-metrica="desnivel"] .d[data-e="3"] { --n: 76%; }
+  .heat[data-metrica="horas"] .d[data-h="4"], .heat[data-metrica="km"] .d[data-k="4"], .heat[data-metrica="desnivel"] .d[data-e="4"] { --n: 100%; }
+
+  /* Popup, con el estilo de las tarjetas */
+  .popup {
+    position: absolute; z-index: 10; pointer-events: none; min-width: 200px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 16px; box-shadow: 0 6px 24px rgb(25 27 31 / .08);
+  }
+  .popup-fecha { font-family: var(--serif); font-size: 18px; line-height: 1.25; }
+  .popup-tipo { font-size: 15px; color: var(--ink-2); margin-top: 2px; }
+  .popup-tipo:empty { display: none; }
+  .popup-metricas { display: flex; gap: 16px; margin: 10px 0 0; }
+  .popup-metricas[hidden] { display: none; }
+  .popup-metricas div { display: grid; }
+  .popup-metricas dt { font-size: 13px; color: var(--ink-3); }
+  .popup-metricas dd { margin: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .m-horas dd { color: var(--m-horas); }
+  .m-km dd { color: var(--m-km); }
+  .m-desnivel dd { color: var(--m-desnivel); }
+</style>
+
+<script>
+  const heat = document.querySelector<HTMLElement>(".heat");
+  if (heat) {
+    const popup = heat.querySelector<HTMLElement>(".popup")!;
+    const vivo = heat.querySelector<HTMLElement>("[aria-live]")!;
+    const [pFecha, pTipo] = popup.querySelectorAll<HTMLElement>("p");
+    const pMetricas = popup.querySelector<HTMLElement>(".popup-metricas")!;
+    const [ddH, ddK, ddE] = popup.querySelectorAll<HTMLElement>("dd");
+
+    // Formatos en español: "2 h 24 min", "41,3 km", "1.250 m".
+    const num = (n: number, dec = 0) =>
+      new Intl.NumberFormat("es-ES", { maximumFractionDigits: dec, minimumFractionDigits: dec, useGrouping: true }).format(n);
+    const horas = (h: number) => {
+      const total = Math.round(h * 60);
+      const hh = Math.floor(total / 60), mm = total % 60;
+      return hh ? `${hh} h${mm ? ` ${mm} min` : ""}` : `${mm} min`;
+    };
+    const fechaLarga = (iso: string) => {
+      const texto = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+      return texto.charAt(0).toUpperCase() + texto.slice(1);
+    };
+
+    // En pantallas estrechas, cada año arranca mostrando los meses más recientes.
+    const alFinal = () => heat.querySelectorAll<HTMLElement>(".scroll").forEach((s) => (s.scrollLeft = s.scrollWidth));
+    alFinal();
+
+    // Años anteriores: plegados al cargar y desplegables con el botón.
+    const mas = heat.querySelector<HTMLButtonElement>(".mas-anos");
+    if (mas) {
+      heat.classList.add("recortado");
+      mas.hidden = false;
+      mas.addEventListener("click", () => {
+        const abierto = heat.classList.toggle("desplegado");
+        mas.setAttribute("aria-expanded", String(abierto));
+        if (abierto) alFinal();
+      });
+    }
+
+    // Cambio de métrica
+    const botones = heat.querySelectorAll<HTMLButtonElement>(".selector button");
+    botones.forEach((b) =>
+      b.addEventListener("click", () => {
+        heat.dataset.metrica = b.dataset.metrica;
+        botones.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      }),
+    );
+
+    // Popup y resaltado de la semana
+    let activo: HTMLElement | null = null;
+    const mostrar = (celda: HTMLElement) => {
+      ocultar();
+      activo = celda;
+      celda.parentElement?.classList.add("activa");
+      const fecha = fechaLarga(celda.dataset.d!);
+      const v = celda.dataset.v;
+      pFecha.textContent = fecha;
+      if (v) {
+        const [h, km, m, tipos] = v.split("|");
+        pTipo.textContent = tipos.split("+").join(" + ");
+        ddH.textContent = horas(Number(h));
+        ddK.textContent = `${num(Number(km), Number(km) % 1 ? 1 : 0)} km`;
+        ddE.textContent = `${num(Number(m))} m`;
+        pMetricas.hidden = false;
+        vivo.textContent = `${fecha}. ${pTipo.textContent}. ${ddH.textContent}, ${ddK.textContent}, ${ddE.textContent} de desnivel.`;
+      } else {
+        pTipo.textContent = "Día de descanso";
+        pMetricas.hidden = true;
+        vivo.textContent = `${fecha}. Día de descanso.`;
+      }
+      popup.hidden = false;
+      const caja = heat.getBoundingClientRect();
+      const r = celda.getBoundingClientRect();
+      const ancho = popup.offsetWidth, alto = popup.offsetHeight;
+      let x = r.left - caja.left + r.width / 2 - ancho / 2;
+      x = Math.max(0, Math.min(x, caja.width - ancho));
+      let y = r.top - caja.top - alto - 10;
+      if (r.top - alto - 10 < 0) y = r.bottom - caja.top + 10;
+      popup.style.left = `${x}px`;
+      popup.style.top = `${y}px`;
+    };
+    const ocultar = () => {
+      popup.hidden = true;
+      activo?.parentElement?.classList.remove("activa");
+      activo?.classList.remove("activo");
+      activo = null;
+    };
+
+    heat.querySelectorAll<HTMLElement>(".d[data-d]").forEach((c) => {
+      c.addEventListener("pointerenter", () => mostrar(c));
+      c.addEventListener("click", () => mostrar(c));
+    });
+    heat.querySelectorAll<HTMLElement>(".ano").forEach((ano) => {
+      ano.addEventListener("pointerleave", () => {
+        if (document.activeElement !== ano) ocultar();
+      });
+
+      // Teclado: una parada de tabulador por año y flechas para moverse entre días.
+      const celdas = () => [...ano.querySelectorAll<HTMLElement>(".d[data-d]")];
+      const enfocar = (c: HTMLElement) => {
+        mostrar(c);
+        c.classList.add("activo");
+        c.scrollIntoView({ block: "nearest", inline: "nearest" });
+      };
+      ano.addEventListener("focus", () => {
+        const lista = celdas();
+        const ultimo = [...lista].reverse().find((c) => c.dataset.v) ?? lista[lista.length - 1];
+        if (ultimo) enfocar(ultimo);
+      });
+      ano.addEventListener("blur", ocultar);
+      ano.addEventListener("keydown", (e) => {
+        const pasos: Record<string, number> = { ArrowRight: 7, ArrowLeft: -7, ArrowDown: 1, ArrowUp: -1 };
+        const paso = pasos[e.key];
+        if (!paso && e.key !== "Escape") return;
+        e.preventDefault();
+        if (e.key === "Escape") return ocultar();
+        const lista = celdas();
+        const i = activo ? lista.indexOf(activo) : -1;
+        const siguiente = lista[Math.max(0, Math.min(lista.length - 1, i + paso))];
+        if (siguiente) enfocar(siguiente);
+      });
+    });
+  }
+</script>

@@ -1,0 +1,205 @@
+---
+// Bloque de deporte de la home: el perfil de una marcha dibujado a mano, al estilo de la exploración
+// "cuaderno" (trazo terracota con relleno rayado y textos a lápiz). Es una ilustración, sin datos.
+// El guiño: la marcha es un proyecto de consultoría, en la línea del Venn de /tecnologia.
+// Todo el dibujo enlaza a /deportista, sin texto al pie.
+
+interface Props {
+  texto: string;
+  url: string;
+}
+const { texto, url } = Astro.props;
+
+const SUELO = 300;
+const X0 = 30, X1 = 590;
+
+/** Puntos de paso del perfil (x, y): 3ª, valle del café, HC, valle de la contrarreloj, 1ª y final en alto. */
+const paso: [number, number][] = [
+  [X0, 282], [52, 278], [72, 270], [88, 256], [100, 242], [108, 237], [118, 240], [136, 256],
+  [160, 270], [190, 276], [215, 277], [245, 276], [268, 270], [284, 256], [298, 226], [312, 184],
+  [326, 138], [336, 110], [344, 104], [354, 110], [366, 140], [380, 184], [396, 226], [414, 262],
+  [430, 276], [442, 278], [458, 272], [478, 258], [496, 244], [508, 233], [516, 230], [526, 234],
+  [548, 250], [562, 260], [576, 254], [X1, 240],
+];
+
+/** Curva suave por los puntos de paso (Catmull-Rom), con un temblor leve de trazo a mano. */
+function trazoMano(puntos: [number, number][], temblor: number, fase: number, desvio = 0) {
+  const out: [number, number][] = [];
+  const pasos = 7;
+  for (let i = 0; i < puntos.length - 1; i++) {
+    const p0 = puntos[Math.max(i - 1, 0)], p1 = puntos[i], p2 = puntos[i + 1], p3 = puntos[Math.min(i + 2, puntos.length - 1)];
+    for (let s = 0; s < pasos; s++) {
+      const t = s / pasos, t2 = t * t, t3 = t2 * t;
+      const c = (a: number, b: number, d: number, e: number) =>
+        0.5 * (2 * b + (-a + d) * t + (2 * a - 5 * b + 4 * d - e) * t2 + (-a + 3 * b - 3 * d + e) * t3);
+      out.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(puntos[puntos.length - 1]);
+  return out.map(([x, y], i) => [x, y + desvio + temblor * Math.sin(i * 0.7 + fase) + temblor * 0.5 * Math.sin(i * 1.9 + fase * 2)] as [number, number]);
+}
+const d = (pts: [number, number][]) => "M" + pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" L");
+
+const perfil = trazoMano(paso, 0.55, 0.4);
+const repaso = trazoMano(paso.slice(13, 19), 0.7, 2.1, -1.2); // repaso parcial en la subida del HC
+const area = `${d(perfil)} L${X1},${SUELO} L${X0},${SUELO} Z`;
+
+/** Círculo a lápiz que no termina de cerrar. */
+function circuloMano(cx: number, cy: number, r: number, fase: number) {
+  const n = 40, pts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = fase + (Math.PI * 2 + 0.5) * (i / n);
+    const rr = r * (1 + 0.05 * Math.sin(2 * t + fase) + 0.04 * (i / n));
+    pts.push([cx + rr * Math.cos(t), cy + rr * 0.86 * Math.sin(t)]);
+  }
+  return d(pts);
+}
+
+/** Altura del perfil en x (para que las líneas de puntos lleguen justo al trazo). */
+const alturaEn = (x: number) => {
+  const i = perfil.findIndex(([px]) => px >= x);
+  return i <= 0 ? perfil[0][1] : perfil[i][1];
+};
+
+/** Puertos: categoría en un círculo, nombre debajo y línea de puntos hasta la cima. */
+const puertos = [
+  { cat: "3ª", x: 108, y: 160, nombre: ["Toma de", "requisitos"], fase: 0.6 },
+  { cat: "HC", x: 344, y: 24, nombre: ["Alto del «una cosa más»"], fase: 2.2 },
+  { cat: "1ª", x: 516, y: 150, nombre: ["Puerto del", "cambio de alcance"], fase: 4.1 },
+];
+const CAFE = 215;
+/** La contrarreloj empieza al pie del 1ª. */
+const CRONO = 440;
+
+---
+
+<a class="perfil" href={url} aria-label={`${texto}: calendario de entrenamientos`}>
+  <div class="lienzo">
+  <svg viewBox="0 0 700 316" aria-hidden="true">
+    <defs>
+      <pattern id="rayado-etapa" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+        <line x1="0" y1="0" x2="0" y2="5" />
+      </pattern>
+    </defs>
+
+    {/* Título */}
+    <g transform="rotate(-2 30 30)">
+      <text class="titulo" x={X0} y="32">Perfil de la semana</text>
+      <path class="subrayado" d="M30,40 q50,3 98,0 t90,1" />
+    </g>
+
+    {/* Líneas de puntos de la salida, el café y la meta (las de los puertos van con cada puerto) */}
+    <line class="guia" x1={X0} y1="132" x2={X0} y2={alturaEn(X0)} />
+    <line class="guia" x1={CAFE} y1="224" x2={CAFE} y2={alturaEn(CAFE)} />
+    <line class="guia" x1={CRONO} y1="146" x2={CRONO} y2={alturaEn(CRONO)} />
+    <line class="guia" x1={X1} y1="56" x2={X1} y2={alturaEn(X1)} />
+
+    <path class="relleno" d={area} />
+    <path class="rayado" d={area} />
+    <path class="trazo" d={d(perfil)} />
+    <path class="trazo repaso" d={d(repaso)} />
+
+    {/* Franja de kilómetros, con marcas en cada punto y sin cifras */}
+    <path class="franja" d={`M${X0 - 2},${SUELO + 0.5} L${X1 + 2},${SUELO - 0.5} L${X1 + 2},${SUELO + 8} L${X0 - 2},${SUELO + 8.6} Z`} />
+    {[108, CAFE, 344, CRONO, 516].map((x) => <line class="marca" x1={x} y1={SUELO + 1.5} x2={x} y2={SUELO + 7} />)}
+
+    {/* Salida */}
+    <g class="punto">
+      <path class="icono" d={circuloMano(X0 + 10, 76, 10, 1.2)} />
+      <path class="icono relleno-icono" d="M36.5,70.5 L46,76 L36.5,81.5 Z" />
+      <text class="cabecera" x={X0} y="106">Salida</text>
+      <text x={X0} y="126">Kick-off · 9:00 (9:10)</text>
+    </g>
+
+    {/* Puertos */}
+    {
+      puertos.map((p) => (
+        <g class="puerto">
+          <line class="guia" x1={p.x} y1={p.y + 22 + p.nombre.length * 20} x2={p.x} y2={alturaEn(p.x) - 2} />
+          <path class="aro" d={circuloMano(p.x, p.y, 14, p.fase)} />
+          <text class="cat" x={p.x} y={p.y + 6} text-anchor="middle">{p.cat}</text>
+          {p.nombre.map((linea, i) => <text x={p.x} y={p.y + 36 + i * 20} text-anchor="middle">{linea}</text>)}
+        </g>
+      ))
+    }
+
+    {/* Avituallamiento: taza de café con humo */}
+    <g class="punto">
+      <g transform={`translate(${CAFE - 230} 0)`}>
+        <path class="icono" d="M219,146 L220.6,161 Q230,165.5 239.4,161 L241,146 Z" />
+        <path class="icono" d="M241,149 q7.5,0 6.5,5.5 q-1,4.5 -7,3.8" />
+        <path class="icono humo" d="M225,141 q-3,-4 0,-7 t0,-7 M234,141 q-3,-4 0,-7 t0,-7" />
+      </g>
+      <text class="cabecera" x={CAFE} y="182" text-anchor="middle">Avituallamiento</text>
+      <text x={CAFE} y="200" text-anchor="middle">café de la reunión</text>
+      <text x={CAFE} y="218" text-anchor="middle">de seguimiento</text>
+    </g>
+
+    {/* Contrarreloj: cronómetro */}
+    <g class="punto">
+      <path class="icono" d={circuloMano(CRONO, 92, 9.5, 0.3)} />
+      <path class="icono" d={`M${CRONO},79 v-3 M${CRONO - 4},76 h8 M${CRONO},92 l4,-5`} />
+      <text class="cabecera" x={CRONO} y="122" text-anchor="middle">Contrarreloj</text>
+      <text x={CRONO} y="141" text-anchor="middle">entrega del viernes</text>
+    </g>
+
+    {/* Meta: bandera a cuadros */}
+    <g class="punto">
+      <path class="mastil" d={`M${X1 + 0.4},54 L${X1 - 0.4},22`} />
+      <g transform={`translate(${X1} 22) rotate(-3)`}>
+        <rect class="tela" x="0" y="0" width="18" height="12" />
+        <rect class="cuadro" x="0" y="0" width="4.5" height="4" />
+        <rect class="cuadro" x="9" y="0" width="4.5" height="4" />
+        <rect class="cuadro" x="4.5" y="4" width="4.5" height="4" />
+        <rect class="cuadro" x="13.5" y="4" width="4.5" height="4" />
+        <rect class="cuadro" x="0" y="8" width="4.5" height="4" />
+        <rect class="cuadro" x="9" y="8" width="4.5" height="4" />
+      </g>
+      <text class="cabecera" x={X1 + 8} y="76">Meta</text>
+      <text x={X1 + 8} y="96">Go-live</text>
+      <text x={X1 + 8} y="115">(en principio)</text>
+    </g>
+  </svg>
+  </div>
+</a>
+
+<style>
+  .perfil {
+    flex: 0 1 640px; display: flex; flex-direction: column; gap: 10px;
+    text-decoration: none; color: inherit; border-radius: 8px;
+  }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  /* En móvil el dibujo mantiene un ancho legible y se desliza de lado. */
+  @media (max-width: 560px) {
+    .perfil { flex-basis: 100%; min-width: 0; }
+    .lienzo { overflow-x: auto; margin-inline: -24px; padding-inline: 24px; scrollbar-width: none; }
+    .lienzo svg { width: 620px; max-width: none; }
+  }
+
+  .relleno { fill: var(--accent-soft); opacity: .45; }
+  .rayado { fill: url(#rayado-etapa); }
+  #rayado-etapa line { stroke: var(--accent); stroke-width: 1.3; opacity: .4; }
+  .trazo { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .trazo.repaso { stroke-width: 1.1; opacity: .55; }
+  .franja { fill: var(--ink-2); }
+  .marca { stroke: var(--paper); stroke-width: 1.4; }
+
+  .guia { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+  .aro { fill: var(--paper); stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; }
+  .cat { font-weight: 500; fill: var(--accent); }
+
+  text { font-family: var(--font-caveat), cursive; font-size: 20px; fill: var(--ink-2); }
+  .cabecera { font-weight: 500; fill: var(--ink); }
+  .titulo { font-size: 27px; font-weight: 500; fill: var(--ink); }
+  .subrayado { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+
+  .icono { fill: none; stroke: var(--ink-2); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .relleno-icono { fill: var(--ink-2); }
+  .humo { stroke: var(--ink-3); }
+    .mastil { stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; fill: none; }
+  .tela { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.1; }
+  .cuadro { fill: var(--ink-2); }
+
+  /* Sin texto al pie (30/11/2026): todo el dibujo es el enlace a /deportista. */
+  a.perfil:hover #rayado-etapa line { opacity: .6; }
+</style>

@@ -1,0 +1,11 @@
+---
+import Base from "../layouts/Base.astro";
+import HomeV5 from "../components/HomeV5.astro";
+import { cargarHome } from "../lib/home";
+
+const home = await cargarHome();
+---
+
+<Base>
+  <HomeV5 home={home} />
+</Base>
