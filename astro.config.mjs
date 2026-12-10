@@ -6,7 +6,10 @@ import sitemap from "@astrojs/sitemap";
 // sin llamadas a Google desde el navegador de las visitas.
 export default defineConfig({
   site: "https://jesussayar.com",
-  trailingSlash: "ignore",
+  // Direcciones sin barra final (jesussayar.com/deportista), lo habitual hoy (10/12/2026).
+  // Con "file", Astro genera deportista.html y GitHub Pages lo sirve en /deportista sin redirigir.
+  trailingSlash: "never",
+  build: { format: "file" },
   integrations: [
     sitemap(),
   ],

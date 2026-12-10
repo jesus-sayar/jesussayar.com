@@ -1,0 +1,40 @@
+---
+// Página de error (10/12/2026). GitHub Pages la sirve sola cuando una dirección no existe,
+// por ejemplo /deportista/ con barra, desde que las direcciones van sin ella.
+// El guiño es el aviso de "fuera de ruta" del GPS de la bici. No se indexa.
+import Base from "../layouts/Base.astro";
+import CabeceraInterior from "../components/CabeceraInterior.astro";
+import Pie from "../components/Pie.astro";
+---
+
+<Base title="Fuera de ruta · Jesús Sayar" description="Esta página no existe o la he cambiado de sitio." noindex>
+  <div class="wrap pagina">
+    <CabeceraInterior />
+
+    <main>
+      <h1>Te has salido <em>de la ruta.</em></h1>
+      <p class="entradilla">Esta página no existe o la he cambiado de sitio. Recalculando…</p>
+      <nav class="botones" aria-label="Volver a la web">
+        <a class="boton" href="/">Volver al inicio <span class="flecha">→</span></a>
+        <a class="boton" href="/deportista">Ver mis entrenamientos <span class="flecha">→</span></a>
+        <a class="boton" href="/tecnologia">Tecnología <span class="flecha">→</span></a>
+      </nav>
+    </main>
+    <Pie />
+  </div>
+</Base>
+
+<style>
+  .pagina { --max: 1080px; } /* El mismo ancho que el resto, para que el avatar no se mueva. */
+  main { padding-block: 48px 120px; }
+  h1 {
+    font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 5vw, 60px);
+    line-height: 1.06; letter-spacing: -.025em; text-wrap: balance;
+  }
+  h1 em { font-style: italic; color: var(--accent); }
+  .entradilla {
+    font-family: var(--serif); font-style: italic; font-size: clamp(19px, 2vw, 23px);
+    line-height: 1.45; color: var(--ink-2); max-width: 52ch; margin: 16px 0 40px;
+  }
+  .botones { display: flex; flex-wrap: wrap; gap: 12px; }
+</style>

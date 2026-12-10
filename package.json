@@ -8,7 +8,8 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "datos:prueba": "node scripts/fake-training.ts",
-    "datos:garmin": "node --env-file-if-exists=.env scripts/garmin.ts"
+    "datos:garmin": "node --env-file-if-exists=.env scripts/garmin.ts",
+    "og": "node scripts/og.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",

@@ -2,10 +2,48 @@
 import Base from "../layouts/Base.astro";
 import HomeV5 from "../components/HomeV5.astro";
 import { cargarHome } from "../lib/home";
+import { años } from "../lib/años";
+import { getImage } from "astro:assets";
+import avatar from "../assets/avatar/avatar-v2.png";
 
 const home = await cargarHome();
+
+// Lo que enseñan Google y la vista previa al compartir el enlace (10/12/2026): el hero y la entradilla, con los años calculados al compilar.
+const titulo = "Jesús Sayar · Estrategia tecnológica y producto digital";
+const descripcion = `Me llamo Jesús y soy deportista, aunque como no me da para vivir, me dedico a la tecnología. Llevo ${años()} años ayudando a que negocio y tecnología se entiendan.`;
+
+// Datos estructurados (schema.org): le dicen a Google que la web, LinkedIn, GitHub y Strava son de la misma persona.
+// Sin empresa, dirección ni ciudad. Los perfiles salen de los .md de la home para no repetirlos.
+const web = Astro.site!.href;
+// El avatar a su tamaño original (352 px) para Google.
+const imagen = await getImage({ src: avatar, format: "png" });
+const github = home.fuera.proyectos.lista.find((p) => p.enlace?.url.includes("github.com"))?.enlace?.url;
+const datos = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${web}#jesus`,
+      name: "Jesús Sayar",
+      // La primera parte del titular de LinkedIn ("Technology Strategy & Digital Product | Roadmaps and architecture that make it to production", 10/12/2026).
+      jobTitle: "Technology Strategy & Digital Product",
+      url: web,
+      image: new URL(imagen.src, web).href,
+      sameAs: [home.contacto.linkedin, github, home.contacto.strava].filter(Boolean),
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${web}#web`,
+      url: web,
+      name: "Jesús Sayar",
+      inLanguage: "es-ES",
+      publisher: { "@id": `${web}#jesus` },
+    },
+  ],
+};
 ---
 
-<Base>
+<Base title={titulo} description={descripcion}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(datos)} />
   <HomeV5 home={home} />
 </Base>
